@@ -91,6 +91,13 @@ export function AuthPage() {
     setMsg(null);
     setBusy(true);
     try {
+      const host = window.location.hostname;
+      const lovableHosted = host.endsWith("lovable.app") || host.endsWith("lovableproject.com") || host === "boostmada.app" || host === "www.boostmada.app" || host === "localhost";
+      if (!lovableHosted) {
+        const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: window.location.origin } });
+        if (error) setMsg(`❌ ${error.message}`);
+        return;
+      }
       const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
       if (result.error) setMsg(`❌ ${result.error.message}`);
     } catch (e) {
