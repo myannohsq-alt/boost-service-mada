@@ -30,7 +30,7 @@ type Block = { video: string; steps: string[] };
 const BLOCKS: Array<{ match: string[]; video: string; steps: string[] }> = [
   {
     match: ["depot", "dépôt", "deposit", "recharge"],
-    video: "/videos/depot.mp4",
+    video: "depot",
     steps: [
       "Tsindrio RECHARGE ao amin'ny menu.",
       "Safidio ny montant tianao averina.",
@@ -40,7 +40,7 @@ const BLOCKS: Array<{ match: string[]; video: string; steps: string[] }> = [
   },
   {
     match: ["suiv", "mes commandes", "statut"],
-    video: "/videos/suivi.mp4",
+    video: "suivi",
     steps: [
       "Midira ao amin'ny Mes commandes.",
       "Jereo ny statut : En cours 🟡 na Terminé 🟢.",
@@ -48,7 +48,7 @@ const BLOCKS: Array<{ match: string[]; video: string; steps: string[] }> = [
   },
   {
     match: ["commander"],
-    video: "/videos/commande.mp4",
+    video: "commande",
     steps: [
       "Safidio ny service tianao.",
       "Ampidiro ny rohy (lien) sy ny isa (quantité).",
@@ -57,7 +57,7 @@ const BLOCKS: Array<{ match: string[]; video: string; steps: string[] }> = [
   },
   {
     match: ["créer un compte", "creer un compte", "inscrire"],
-    video: "/videos/compte.mp4",
+    video: "compte",
     steps: [
       "Tsindrio HISORATRA ANARANA (Inscription).",
       "Fenoy ny anarana, ny mailaka ary ny tenimiafina.",
@@ -73,6 +73,17 @@ function blockFor(title: string): Block | null {
 }
 
 function VideoPlayer({ src }: { src: string }) {
+  // Private bucket: signed URLs are issued only to signed-in users.
+  const { data: urls } = useQuery({
+    queryKey: ["tuto-video", src],
+    staleTime: 50 * 60 * 1000,
+    queryFn: async () => {
+      const b = supabase.storage.from("tutorial-videos");
+      const [mp4, webm] = await Promise.all([b.createSignedUrl(`${src}.mp4`, 3600), b.createSignedUrl(`${src}.webm`, 3600)]);
+      return { mp4: mp4.data?.signedUrl, webm: webm.data?.signedUrl };
+    },
+  });
+  if (!urls?.mp4) return <div className="mt-3 aspect-video w-full rounded-xl bg-secondary" />;
   return (
     <video
       controls
@@ -88,8 +99,8 @@ function VideoPlayer({ src }: { src: string }) {
         objectFit: "contain",
       }}
     >
-      <source src={src} type="video/mp4" />
-      <source src={src.replace(/\.mp4$/, ".webm")} type="video/webm" />
+      <source src={urls.mp4} type="video/mp4" />
+      {urls.webm && <source src={urls.webm} type="video/webm" />}
       Tsy afaka mamaky ity horonantsary ity ny navigateur-nao.
     </video>
   );

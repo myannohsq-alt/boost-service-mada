@@ -18,5 +18,5 @@
 - Keep the dark navy/orange palette in global semantic tokens and reuse the shared login on / and /auth; this keeps every page themed consistently.
 - Keep home-screen installability manifest-only, without an app-shell service worker; the site requires live network access and preview must not serve stale cached code.
 - Keep group text messages in the shared paid chat and local photo/voice entries scoped to their author account; local media cannot be shared across members without server storage.
-- Ship every recorded tutorial clip as `/public/videos/<name>.mp4` (H.264) plus a same-named `.webm` (VP9) and list both `<source>` tags; MP4 covers Safari/Android while the test Chromium cannot decode H.264, so WebM is what proves playback in browser checks.
+- Store every recorded tutorial clip in the private `tutorial-videos` storage bucket as `<name>.mp4` (H.264) plus `<name>.webm` (VP9), served via short-lived signed URLs; tutorials are sign-in-only and public/ files bypass that, while MP4 covers Safari/Android and WebM proves playback in test Chromium.
 - Use the shared public-page SEO helper for indexable information pages, with self-referencing canonical URLs and share-sized images only on leaf pages displaying that image; this prevents inherited homepage metadata and oversized social previews.
