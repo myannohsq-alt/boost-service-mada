@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "tutorial videos signed-in read" ON storage.objects;

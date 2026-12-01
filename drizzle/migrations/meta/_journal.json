@@ -274,6 +274,13 @@
       "when": 1796104133733,
       "tag": "0038_tutorial_videos_read",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796104194961,
+      "tag": "0039_drop_tutorial_videos_client_read",
+      "breakpoints": true
     }
   ]
 }

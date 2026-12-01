@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Layout, Section } from "@/components/Layout";
 import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/integrations/supabase/client";
+import { useServerFn } from "@tanstack/react-start";
+import { getTutorialVideoUrls } from "@/lib/tutorial-videos.functions";
 
 export const Route = createFileRoute("/tutoriel")({
   head: () => ({
@@ -73,15 +75,12 @@ function blockFor(title: string): Block | null {
 }
 
 function VideoPlayer({ src }: { src: string }) {
-  // Private bucket: signed URLs are issued only to signed-in users.
+  // Private bucket: signed URLs are issued server-side only to signed-in users.
+  const getUrls = useServerFn(getTutorialVideoUrls);
   const { data: urls } = useQuery({
     queryKey: ["tuto-video", src],
     staleTime: 50 * 60 * 1000,
-    queryFn: async () => {
-      const b = supabase.storage.from("tutorial-videos");
-      const [mp4, webm] = await Promise.all([b.createSignedUrl(`${src}.mp4`, 3600), b.createSignedUrl(`${src}.webm`, 3600)]);
-      return { mp4: mp4.data?.signedUrl, webm: webm.data?.signedUrl };
-    },
+    queryFn: () => getUrls({ data: { name: src as "depot" | "suivi" | "commande" | "compte" } }),
   });
   if (!urls?.mp4) return <div className="mt-3 aspect-video w-full rounded-xl bg-secondary" />;
   return (
