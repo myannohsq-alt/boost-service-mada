@@ -10,15 +10,23 @@ export const verifyDepot = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const key = phoneKey(data.phone);
     if (key.length !== 9) return { found: false as const };
+    // Ownership: the caller must have their own recent pending recharge declared from this phone.
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+    const { data: mine } = await supabaseAdmin.from("recharges").select("id, sender_phone, created_at")
+      .eq("user_id", context.userId).eq("status", "pending").gte("created_at", since)
+      .order("created_at", { ascending: false });
+    const owned = (mine ?? []).find((r) => phoneKey(String(r.sender_phone ?? "")) === key);
+    if (!owned) return { found: false as const };
+    const notBefore = new Date(new Date(owned.created_at).getTime() - 15 * 60_000).toISOString();
     const url = `${DEPOTS_URL}/rest/v1/Depots?select=*&limit=1000`;
     const res = await fetch(url, { headers: { apikey: DEPOTS_KEY } });
     if (!res.ok) throw new Error("Depots indisponible");
     const rows = ((await res.json()) as Record<string, unknown>[]).map(normDepot)
-      .filter((r) => isOfficialOrangeSms(r.message) && r.montant >= data.montant && r.message.replace(/\D/g, "").includes(key))
+      .filter((r) => isOfficialOrangeSms(r.message) && r.montant >= data.montant && r.message.replace(/\D/g, "").includes(key) && r.created_at >= notBefore)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     if (!rows.length) return { found: false as const };
 
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const ids = rows.map((r) => String(r.id));
     const { data: used } = await supabaseAdmin.from("external_depot_claims").select("depot_id").in("depot_id", ids);
     const usedSet = new Set((used ?? []).map((u) => u.depot_id));
@@ -30,6 +38,7 @@ export const verifyDepot = createServerFn({ method: "POST" })
       depot_id: String(fresh.id), user_id: context.userId, montant: Number(fresh.montant), phone: key,
     });
     if (error) return { found: false as const };
+    await supabaseAdmin.from("recharges").update({ status: "approved" }).eq("id", owned.id).eq("status", "pending");
 
     const amount = Number(fresh.montant);
     const bonus = amount >= 40000 ? Math.round(amount * 0.05) : 0;
