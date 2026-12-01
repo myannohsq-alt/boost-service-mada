@@ -11,7 +11,7 @@ export const Route = createFileRoute("/api/public/push-drain")({
         const { data: cfg } = await db.from("push_config").select("*").eq("id", 1).maybeSingle();
         if (!cfg || cfg.hook_secret !== provided) return new Response("Unauthorized", { status: 401 });
 
-        const { data: queue } = await db.from("push_queue").select("*").is("sent_at", null).order("created_at").limit(10);
+        const { data: queue } = await db.from("push_queue").select("*").is("sent_at", null).order("created_at", { ascending: false }).limit(1);
         if (!queue?.length) return Response.json({ sent: 0 });
         // Claim rows first so concurrent wakes never double-send.
         const ids = queue.map((q: { id: string }) => q.id);
