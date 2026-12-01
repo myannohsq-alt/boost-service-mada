@@ -8,7 +8,7 @@ export const createPapiPayment = createServerFn({ method: "POST" })
   .inputValidator((i) => z.object({
     amount: z.number().int().min(1000).max(2_000_000),
     method: z.enum(["mvola", "orange", "airtel"]),
-    origin: z.string().url(),
+    origin: z.string().url().refine((u) => /^https:\/\/((www\.)?boostmada\.app|[a-z0-9-]+\.lovable\.app|boost-service-mada\.myannohsq\.workers\.dev)$/i.test(new URL(u).origin), "Origine non autorisée"),
   }).parse(i))
   .handler(async ({ data, context }) => {
     const key = process.env["PAPI_API_KEY"];
