@@ -41,13 +41,14 @@ const platforms = [
 
 function ServicesPage() {
   const { lang } = useI18n();
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
   const qc = useQueryClient();
   const [platform, setPlatform] = useState("facebook");
   const [selected, setSelected] = useState<ServiceGroup | null>(null);
 
   const { data: services } = useQuery({
-    queryKey: ["services"],
+    queryKey: ["services", user?.id],
+    enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase
         .from("services")

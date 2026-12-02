@@ -63,6 +63,14 @@ export const autoRecharge = createServerFn({ method: "POST" })
 
     const key = phoneKey(String(r.sender_phone ?? ""));
     const ref = String(r.reference ?? "").trim().toLowerCase();
+    // Ownership binding: a full sender number and a reference are both required, the SMS must arrive
+    // in a short window around this request, and no other account may have declared the same reference.
+    if (key.length !== 9 || ref.length < 6) return { ok: false as const, manual: true };
+    const { data: dup } = await supabaseAdmin.from("recharges").select("id").ilike("reference", ref).neq("user_id", context.userId).limit(1);
+    if (dup?.length) return { ok: false as const, manual: true };
+    const created = new Date(r.created_at).getTime();
+    const notBefore = new Date(created - 15 * 60_000).toISOString();
+    const notAfter = new Date(created + 3 * 3600_000).toISOString();
     const res = await fetch(`${DEPOTS_URL}/rest/v1/Depots?select=*&order=created_at.desc&limit=500`, { headers: { apikey: DEPOTS_KEY } });
     if (!res.ok) return { ok: false as const };
     // Match the SMS by sender number or reference, regardless of amount.
@@ -72,7 +80,8 @@ export const autoRecharge = createServerFn({ method: "POST" })
       // The transaction reference from the payer's own Orange SMS is the proof of ownership;
       // a phone number alone can be typed by anyone, so it only narrows the match.
       if (ref.length < 6 || !d.message.toLowerCase().includes(ref)) return false;
-      return key.length !== 9 || digits.includes(key);
+      if (d.created_at < notBefore || d.created_at > notAfter) return false;
+      return digits.includes(key);
     });
     if (!rows.length) return { ok: false as const };
     const ids = rows.map((d) => String(d.id));

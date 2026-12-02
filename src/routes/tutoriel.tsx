@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Layout, Section } from "@/components/Layout";
 import { AuthGate } from "@/components/AuthGate";
+import { useAuth } from "@/lib/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { getTutorialVideoUrls } from "@/lib/tutorial-videos.functions";
@@ -131,9 +132,11 @@ function Steps({ steps }: { steps: string[] }) {
 
 function TutoPage() {
   const unlocked = false;
+  const { user } = useAuth();
 
   const { data: tutos } = useQuery({
-    queryKey: ["tutorials"],
+    queryKey: ["tutorials", user?.id],
+    enabled: !!user,
     queryFn: async () => {
       const { data } = await supabase.from("tutorials").select("*").eq("is_premium", false).order("created_at");
       return data ?? [];
