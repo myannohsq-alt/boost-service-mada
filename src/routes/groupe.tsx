@@ -8,7 +8,7 @@ import { DisplayName } from "@/components/AdminBadge";
 import { useAuth } from "@/lib/useAuth";
 import { formatAr } from "@/lib/i18n";
 import { supabase } from "@/integrations/supabase/client";
-import { useChatFee } from "@/components/ChatFeeToggle";
+import { useChatFee, useChatLocked } from "@/components/ChatFeeToggle";
 import { moderateChat } from "@/lib/chat-moderation.functions";
 
 function BanAdmin() {
@@ -180,6 +180,7 @@ function GroupPage() {
   };
   useEffect(() => { void loadBan(); }, [user?.id]);
   const feeOn = useChatFee().data ?? true;
+  const chatLocked = (useChatLocked().data ?? false) && !isAdmin;
   const send = async () => {
     if (!user || sending.current) return;
     const value = text.trim();
@@ -206,6 +207,7 @@ function GroupPage() {
       }
     } catch (e: any) {
       const msg = String(e?.message ?? e);
+      if (msg.includes("LOCKED:")) { toast.error("🔒 Mihidy ny Groupe amin'izao fotoana izao."); return; }
       if (msg.includes("BANNED:")) { void loadBan(); toast.error("🚫 Voasakana tsy afaka miresaka ao amin'ny Groupe ianao."); return; }
       toast.error(msg.includes("Solde") ? "Solde insuffisant, rechargez" : msg);
     } finally { sending.current = false; setBusy(false); }
@@ -342,6 +344,11 @@ function GroupPage() {
               <p className="mt-1 text-xs">Hiverina afaka miresaka ianao amin'ny <strong>{new Date(ban.until).toLocaleDateString("fr-FR", { day: "2-digit", month: "long", year: "numeric" })}</strong>, na rehefa avahan'ny Admin.</p>
               <p className="mt-2 text-[11px] text-muted-foreground">Afaka mamaky ny hafatra ianao fa tsy afaka manoratra.</p>
             </div>
+          ) : chatLocked ? (
+            <div className="border-t border-border bg-card px-4 py-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center">
+              <p className="text-sm font-bold">🔒 Mihidy ny Groupe</p>
+              <p className="mt-1 text-xs text-muted-foreground">Admin ihany no afaka mandefa hafatra amin'izao fotoana izao. Afaka mamaky ianao.</p>
+            </div>
           ) : (
           <form onSubmit={(e) => { e.preventDefault(); void send(); }} className="flex items-end gap-2 border-t border-border bg-card px-3 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <label aria-label="Joindre une image" className="cursor-pointer rounded-full p-2 text-primary hover:bg-secondary">
@@ -361,7 +368,7 @@ function GroupPage() {
             </button>
           </form>
           )}
-          {!ban && feeOn ? <p className="bg-card pb-1 text-center text-[10.5px] text-muted-foreground">💬 -1 Ar / message{isAdmin ? " (Admin : gratuit)" : ""}</p> : null}
+          {!ban && !chatLocked && feeOn ? <p className="bg-card pb-1 text-center text-[10.5px] text-muted-foreground">💬 -1 Ar / message{isAdmin ? " (Admin : gratuit)" : ""}</p> : null}
           {isAdmin ? <BanAdmin /> : null}
         </section>
 

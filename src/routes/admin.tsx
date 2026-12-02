@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Layout, Section } from "@/components/Layout";
 import { DepositPauseAdmin } from "@/components/DepositPauseAdmin";
-import { ChatFeeToggle } from "@/components/ChatFeeToggle";
+import { ChatFeeToggle, ChatLockToggle } from "@/components/ChatFeeToggle";
 import { AppUserStats } from "@/components/AppUserStats";
 import { formatAr } from "@/lib/i18n";
 import { useAuth } from "@/lib/useAuth";
@@ -102,6 +102,7 @@ function AdminPage() {
           <div className="space-y-3">
             <AppUserStats />
             <ChatFeeToggle />
+            <ChatLockToggle />
             <DepositPauseAdmin />
             {(data?.recharges ?? []).map((r) => (
               <div key={r.id} className="bsm-card p-4">

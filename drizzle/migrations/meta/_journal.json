@@ -281,6 +281,20 @@
       "when": 1796104194961,
       "tag": "0039_drop_tutorial_videos_client_read",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796184973182,
+      "tag": "0040_chat_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796185013183,
+      "tag": "0041_resend_canceled_orders",
+      "breakpoints": true
     }
   ]
 }

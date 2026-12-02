@@ -593,7 +593,7 @@ async function submitOrder(
 async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provider = "smmgen") {
   const { data: orders } = await db
     .from("orders")
-    .select("id, provider_order_id, status, provider_status")
+    .select("id, provider_order_id, status, provider_status, retry_count")
     .eq("provider", provider)
     .not("provider_order_id", "is", null)
     .in("status", ["pending", "processing"])
@@ -629,6 +629,18 @@ async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provid
           last_sync_at: new Date().toISOString(),
           ...(local !== order.status ? { status: local } : {}),
         };
+        // Provider canceled: resend once automatically (fresh provider order) before giving up.
+        if (local === "rejected" && Number(order.retry_count ?? 0) < 1) {
+          const { data: reset } = await db.from("orders").update({
+            provider_order_id: null, provider_status: "", status: "pending", retry_count: Number(order.retry_count ?? 0) + 1,
+            provider_error: "", api_error: "", last_sync_at: new Date().toISOString(),
+          }).eq("id", order.id).eq("provider_order_id", key).select("id");
+          if (reset?.length) {
+            await db.from("sync_jobs").insert({ kind: "submit_order", payload: { order_id: order.id } as never, dedupe_key: null });
+            updated += 1;
+            continue;
+          }
+        }
         await db.from("orders").update(patch).eq("id", order.id);
         if (local !== order.status) updated += 1;
       }
