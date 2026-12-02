@@ -20,5 +20,5 @@
 - Keep group text messages in the shared paid chat and local photo/voice entries scoped to their author account; local media cannot be shared across members without server storage.
 - Store every recorded tutorial clip in the private `tutorial-videos` storage bucket as `<name>.mp4` (H.264) plus `<name>.webm` (VP9), served via short-lived signed URLs issued by an auth-checked server function (no client storage read policy); tutorials are sign-in-only and public/ files bypass that, while MP4 covers Safari/Android and WebM proves playback in test Chromium.
 - Use the shared public-page SEO helper for indexable information pages, with self-referencing canonical URLs and share-sized images only on leaf pages displaying that image; this prevents inherited homepage metadata and oversized social previews.
-- When SMMGen cancels an order, reconcileOrders resends it once (retry_count gate) before leaving it rejected; provider cancellations are often transient and customers otherwise lose the order.
+- When SMMGen cancels an order, reconcileOrders resends it once (retry_count gate), then refunds the customer automatically on a second cancel; owner chose auto-refund so customers never lose money on provider failures.
 - Group chat lock lives in `chat_settings.locked` and is enforced inside `send_chat_message` (admins bypass); the UI check alone is not security.

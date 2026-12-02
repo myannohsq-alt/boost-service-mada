@@ -42,6 +42,24 @@ function isBlockingError(message: string): boolean {
   );
 }
 
+async function refundCanceledOrder(db: Admin, orderId: string, patch: Record<string, unknown>) {
+  const msg = "Nolavin'ny fournisseur — remboursée automatiquement";
+  const { data: upd } = await db.from("orders")
+    .update({ ...patch, status: "rejected", admin_note: msg, next_retry_at: null })
+    .eq("id", orderId).in("status", ["pending", "processing", "failed"])
+    .select("user_id, amount, service_label");
+  const o = upd?.[0];
+  if (!o || Number(o.amount) <= 0) return;
+  const { data: p } = await db.from("profiles").select("balance").eq("id", o.user_id).maybeSingle();
+  if (!p) return;
+  await db.from("profiles").update({ balance: Number(p.balance) + Number(o.amount) }).eq("id", o.user_id);
+  await db.from("notifications").insert({
+    user_id: o.user_id,
+    title: "Commande remboursée ↩️",
+    body: `${o.service_label} — ${o.amount} Ar naverina tao amin'ny soldenao satria tsy vita ilay commande.`,
+  });
+}
+
 async function refundDuplicateLink(db: Admin, orderId: string) {
   const { data: o } = await db.from("orders").select("id, user_id, amount, status, service_label").eq("id", orderId).maybeSingle();
   if (!o || ["done", "rejected", "cancelled"].includes(o.status)) return;
@@ -640,6 +658,12 @@ async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provid
             updated += 1;
             continue;
           }
+        }
+        if (local === "rejected") {
+          // Final provider cancellation: refund the customer once (conditional update guards double refunds).
+          await refundCanceledOrder(db, order.id, patch);
+          updated += 1;
+          continue;
         }
         await db.from("orders").update(patch).eq("id", order.id);
         if (local !== order.status) updated += 1;
