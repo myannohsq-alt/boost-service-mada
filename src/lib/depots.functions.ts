@@ -69,7 +69,10 @@ export const autoRecharge = createServerFn({ method: "POST" })
     const rows = ((await res.json()) as Record<string, unknown>[]).map(normDepot).filter((d) => {
       if (!isOfficialOrangeSms(d.message)) return false;
       const digits = d.message.replace(/\D/g, "");
-      return (key.length === 9 && digits.includes(key)) || (ref.length >= 4 && d.message.toLowerCase().includes(ref));
+      // The transaction reference from the payer's own Orange SMS is the proof of ownership;
+      // a phone number alone can be typed by anyone, so it only narrows the match.
+      if (ref.length < 6 || !d.message.toLowerCase().includes(ref)) return false;
+      return key.length !== 9 || digits.includes(key);
     });
     if (!rows.length) return { ok: false as const };
     const ids = rows.map((d) => String(d.id));
