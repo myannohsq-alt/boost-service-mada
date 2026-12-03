@@ -278,7 +278,7 @@ function ServiceTile({
             <Badge className="bg-gold/15 text-gold">⭐ HQ</Badge>
             <Badge className="bg-success/15 text-success">🛡️ STABLE</Badge>
             <Badge className="bg-secondary text-foreground">👤 Réels</Badge>
-          </>) : group.options.some((o) => /GARANTI/i.test(o.service.note ?? "")) ? (
+          </>) : group.options.some((o) => /GARANTI/i.test(o.service.note ?? "") && !/no refill|sans garantie/i.test(o.service.note ?? "")) ? (
             <Badge className="bg-success/15 text-success">🛡️ STABLE</Badge>
           ) : null}
           {gasy && !premium ? <Badge className="bg-secondary text-foreground">🇲🇬 GASY</Badge> : null}
@@ -310,7 +310,7 @@ function ServiceTile({
       <span className="mt-2.5 inline-flex w-fit items-center gap-1 rounded-full border border-success/25 bg-success/10 px-2.5 py-1 text-[11px] text-success">
         🕒 {time}
       </span>
-      {premium ? <span className="mt-1.5 text-[10.5px] text-success">✅ Stable - Support refill</span> : null}
+      {premium ? <span className="mt-1.5 text-[10.5px] text-muted-foreground">NO REFILL</span> : null}
       <span className="hidden">
       </span>
     </button>

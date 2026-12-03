@@ -28,3 +28,5 @@
 - [x] Footer WhatsApp / Télécharger l'application / 24h/24 ; bouton langue visible ; prix Réaction sur Commentaire 1500 Ar ; Likes TikTok Invisible 500 Ar ; thème Traite 🔥.
 - [ ] Traduction française complète de toutes les pages — partielle (menu/footer seulement).
 - [ ] Boost Malagasy ciblé Madagascar — SMMGen ne propose pas ce ciblage.
+
+- [x] Auditer les services SMMGen et le ciblage YouTube du second fournisseur : 13 références remplacées, Spotify Mondial 320 Ar/100, YouTube Madagascar fermé faute de NO REFILL ; formulaires vérifiés avec session, sans débit ni renvoi de commandes.
