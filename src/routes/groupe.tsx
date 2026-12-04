@@ -175,10 +175,11 @@ function GroupPage() {
   const [ban, setBan] = useState<{ until: string; reason: string } | null>(null);
   const loadBan = async () => {
     if (!user) return;
+    if (isAdmin) { setBan(null); return; }
     const { data } = await db.from("chat_bans").select("banned_until,reason").eq("user_id", user.id).gt("banned_until", new Date().toISOString()).maybeSingle();
     setBan(data ? { until: data.banned_until, reason: data.reason } : null);
   };
-  useEffect(() => { void loadBan(); }, [user?.id]);
+  useEffect(() => { void loadBan(); }, [user?.id, isAdmin]);
   const feeOn = useChatFee().data ?? true;
   const chatLocked = (useChatLocked().data ?? false) && !isAdmin;
   const send = async () => {
@@ -199,7 +200,7 @@ function GroupPage() {
         void refresh();
       } else if (value) {
         const mod = await moderateChat({ data: { text: value } });
-        if (!mod.ok) { setBan({ until: mod.until, reason: mod.reason }); setText(""); throw new Error("🚫 Voasakana 30 andro ianao noho ny teny ratsy."); }
+        if (!mod.ok && !isAdmin) { setBan({ until: mod.until, reason: mod.reason }); setText(""); throw new Error("🚫 Voasakana 30 andro ianao noho ny teny ratsy."); }
         const { error } = await db.rpc("send_chat_message", { _content: value, _reply_to: replyTo?.id ?? null });
         if (error) throw error;
         setText(""); setReplyTo(null);

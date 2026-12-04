@@ -23,3 +23,5 @@
 - When SMMGen cancels an order, reconcileOrders resends it once (retry_count gate), then refunds the customer automatically on a second cancel; owner chose auto-refund so customers never lose money on provider failures.
 - Group chat lock lives in `chat_settings.locked` and is enforced inside `send_chat_message` (admins bypass); the UI check alone is not security.
 - Catalogue maintenance uses `scripts/audit-catalogue.ts` with an explicit apply flag and typed pricing/refill checks; it updates only catalogue rows, preserves closed/manual services, and never mutates customer balances or orders.
+- Réactions Mix orders are finished only when every `mix_parts` provider order finishes (`src/lib/mix-status.ts`); a canceled part refunds its share once; the status was wrongly taken from the first part only.
+- Admins are never blocked in the group chat (lock, bans, AI moderation); only customers are moderated, per owner request.

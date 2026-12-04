@@ -309,6 +309,13 @@
       "when": 1796230853214,
       "tag": "0043_restrict_services_tutorials_winners",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796403373942,
+      "tag": "0044_chat_admin_always_send",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { combineMixStatus, mixPartQuantities } from "./mix-status";
 // Background worker for the SMMGen queue (server-only).
 // Bounded batches, single-flight lock, idempotent progress, rate-limit aware
 // backoff, and a circuit breaker for terminal provider errors.
@@ -57,6 +58,25 @@ async function refundCanceledOrder(db: Admin, orderId: string, patch: Record<str
     user_id: o.user_id,
     title: "Commande remboursée ↩️",
     body: `${o.service_label} — ${o.amount} Ar naverina tao amin'ny soldenao satria tsy vita ilay commande.`,
+  });
+}
+
+// Part of a Mix was canceled by the provider: close the order and refund that part's share once.
+async function refundMixPart(db: Admin, orderId: string, patch: Record<string, unknown>, share: number) {
+  const { data: upd } = await db.from("orders")
+    .update({ ...patch, status: "done", admin_note: "Ampahany tsy vita — remboursée partiellement" })
+    .eq("id", orderId).in("status", ["pending", "processing"])
+    .select("user_id, amount, service_label");
+  const o = upd?.[0];
+  const refund = o ? Math.floor(Number(o.amount) * share) : 0;
+  if (!o || refund <= 0) return;
+  const { data: p } = await db.from("profiles").select("balance").eq("id", o.user_id).maybeSingle();
+  if (!p) return;
+  await db.from("profiles").update({ balance: Number(p.balance) + refund }).eq("id", o.user_id);
+  await db.from("notifications").insert({
+    user_id: o.user_id,
+    title: "Remboursement partiel ↩️",
+    body: `${o.service_label} — ${refund} Ar naverina tao amin'ny soldenao satria nisy ampahany tsy vita.`,
   });
 }
 
@@ -611,7 +631,7 @@ async function submitOrder(
 async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provider = "smmgen") {
   const { data: orders } = await db
     .from("orders")
-    .select("id, provider_order_id, status, provider_status, retry_count")
+    .select("id, provider_order_id, status, provider_status, retry_count, quantity, provider_response")
     .eq("provider", provider)
     .not("provider_order_id", "is", null)
     .in("status", ["pending", "processing"])
@@ -637,7 +657,22 @@ async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provid
         const key = String(order.provider_order_id);
         const s = statuses?.[key];
         if (!s || s.error) continue;
-        const local = mapProviderStatus(s.status);
+        let local = mapProviderStatus(s.status);
+        // Réactions Mix: the order is several provider orders; finish only when all parts finish.
+        const mixParts = ((order.provider_response as { mix_parts?: { key: string; response?: { order?: number | string } }[] } | null)?.mix_parts ?? [])
+          .map((p) => String(p.response?.order ?? "")).filter(Boolean);
+        let mixRefundShare = 0;
+        if (mixParts.length > 1 && local !== "rejected") {
+          const others = mixParts.filter((id) => id !== key);
+          const extra = await api.multiStatus(others);
+          const qty = mixPartQuantities(Number(order.quantity ?? 0), mixParts.length);
+          const outcome = combineMixStatus(mixParts.map((id, i) => ({
+            status: id === key ? local : mapProviderStatus(extra?.[id]?.status),
+            quantity: qty[i] ?? 0,
+          })));
+          local = outcome.status;
+          mixRefundShare = outcome.status === "done" ? outcome.rejectedShare : 0;
+        }
         const patch = {
           provider_status: String(s.status ?? ""),
           remains: s.remains === undefined ? null : Number(s.remains),
@@ -662,6 +697,11 @@ async function reconcileOrders(db: Admin, api: ReturnType<typeof smmgen>, provid
         if (local === "rejected") {
           // Final provider cancellation: refund the customer once (conditional update guards double refunds).
           await refundCanceledOrder(db, order.id, patch);
+          updated += 1;
+          continue;
+        }
+        if (mixRefundShare > 0 && local === "done") {
+          await refundMixPart(db, order.id, patch, mixRefundShare);
           updated += 1;
           continue;
         }
