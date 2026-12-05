@@ -123,7 +123,7 @@ function GroupPage() {
   useEffect(() => {
     const missing = msgs.filter((m) => m.type === "image" && m.media_path && !urls[m.media_path]).map((m) => m.media_path as string);
     if (!missing.length) return;
-    void supabase.storage.from("uploads").createSignedUrls(missing, 60 * 60 * 6).then(({ data }) => {
+    void supabase.storage.from("uploads").createSignedUrls(missing, 120).then(({ data }) => {
       const next: Record<string, string> = {};
       (data ?? []).forEach((d) => { if (d.path && d.signedUrl) next[d.path] = d.signedUrl; });
       setUrls((u) => ({ ...u, ...next }));

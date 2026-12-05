@@ -10,7 +10,7 @@ export const getTutorialVideoUrls = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: urls } = await supabaseAdmin.storage
       .from("tutorial-videos")
-      .createSignedUrls([`${data.name}.mp4`, `${data.name}.webm`], 600);
+      .createSignedUrls([`${data.name}.mp4`, `${data.name}.webm`], 120);
     return { mp4: urls?.[0]?.signedUrl ?? null, webm: urls?.[1]?.signedUrl ?? null };
   });
 
