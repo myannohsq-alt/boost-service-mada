@@ -87,6 +87,10 @@ export function ProfileHeader() {
     if (error) { toast.error(error.message); return; }
     const { data } = await supabase.storage.from("uploads").createSignedUrl(path, 60 * 60 * 24 * 365);
     await supabase.from("profiles").update({ avatar_url: data?.signedUrl ?? "" }).eq("id", user.id);
+    // Delete earlier avatar files so links to replaced photos stop working.
+    const { data: old } = await supabase.storage.from("uploads").list(user.id, { search: "avatar-" });
+    const stale = (old ?? []).map((o) => `${user.id}/${o.name}`).filter((n) => n !== path && n.includes("/avatar-"));
+    if (stale.length) await supabase.storage.from("uploads").remove(stale);
     toast.success("Photo mise à jour");
     void refresh();
   };

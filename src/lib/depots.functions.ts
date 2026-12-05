@@ -13,17 +13,22 @@ export const verifyDepot = createServerFn({ method: "POST" })
     // Ownership: the caller must have their own recent pending recharge declared from this phone.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const since = new Date(Date.now() - 24 * 3600_000).toISOString();
-    const { data: mine } = await supabaseAdmin.from("recharges").select("id, sender_phone, created_at")
+    const { data: mine } = await supabaseAdmin.from("recharges").select("id, sender_phone, reference, created_at")
       .eq("user_id", context.userId).eq("status", "pending").gte("created_at", since)
       .order("created_at", { ascending: false });
     const owned = (mine ?? []).find((r) => phoneKey(String(r.sender_phone ?? "")) === key);
     if (!owned) return { found: false as const };
+    // A phone number can be typed by anyone: the payer's own SMS reference is required, and no other account may share it.
+    const ref = String(owned.reference ?? "").trim().toLowerCase();
+    if (ref.length < 6) return { found: false as const };
+    const { data: dupRef } = await supabaseAdmin.from("recharges").select("id").ilike("reference", ref).neq("id", owned.id).limit(1);
+    if (dupRef?.length) return { found: false as const };
     const notBefore = new Date(new Date(owned.created_at).getTime() - 15 * 60_000).toISOString();
     const url = `${DEPOTS_URL}/rest/v1/Depots?select=*&limit=1000`;
     const res = await fetch(url, { headers: { apikey: DEPOTS_KEY } });
     if (!res.ok) throw new Error("Depots indisponible");
     const rows = ((await res.json()) as Record<string, unknown>[]).map(normDepot)
-      .filter((r) => isOfficialOrangeSms(r.message) && r.montant >= data.montant && r.message.replace(/\D/g, "").includes(key) && r.created_at >= notBefore)
+      .filter((r) => isOfficialOrangeSms(r.message) && r.montant >= data.montant && r.message.replace(/\D/g, "").includes(key) && r.message.toLowerCase().includes(ref) && r.created_at >= notBefore)
       .sort((a, b) => b.created_at.localeCompare(a.created_at));
     if (!rows.length) return { found: false as const };
 
@@ -66,7 +71,7 @@ export const autoRecharge = createServerFn({ method: "POST" })
     // Ownership binding: a full sender number and a reference are both required, the SMS must arrive
     // in a short window around this request, and no other account may have declared the same reference.
     if (key.length !== 9 || ref.length < 6) return { ok: false as const, manual: true };
-    const { data: dup } = await supabaseAdmin.from("recharges").select("id").ilike("reference", ref).neq("user_id", context.userId).limit(1);
+    const { data: dup } = await supabaseAdmin.from("recharges").select("id").ilike("reference", ref).neq("id", r.id).limit(1);
     if (dup?.length) return { ok: false as const, manual: true };
     const created = new Date(r.created_at).getTime();
     const notBefore = new Date(created - 15 * 60_000).toISOString();

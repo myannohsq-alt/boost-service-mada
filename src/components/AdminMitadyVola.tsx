@@ -21,7 +21,7 @@ export function AdminMitadyVola() {
       const paths = claims.map((x) => x.proof_path).filter(Boolean);
       const urls: Record<string, string> = {};
       if (paths.length) {
-        const { data: su } = await supabase.storage.from("uploads").createSignedUrls(paths, 3600);
+        const { data: su } = await supabase.storage.from("uploads").createSignedUrls(paths, 300);
         for (const x of su ?? []) if (x.path && x.signedUrl) urls[x.path] = x.signedUrl;
       }
       const ids = [...new Set(claims.map((x) => x.user_id))];

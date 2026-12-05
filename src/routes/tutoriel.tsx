@@ -5,7 +5,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { useAuth } from "@/lib/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
-import { getTutorialVideoUrls } from "@/lib/tutorial-videos.functions";
+import { getTutorialBlocks, getTutorialVideoUrls } from "@/lib/tutorial-videos.functions";
 
 export const Route = createFileRoute("/tutoriel")({
   head: () => ({
@@ -29,49 +29,11 @@ export const Route = createFileRoute("/tutoriel")({
 
 type Block = { video: string; steps: string[] };
 
-// Les 3 blocs principaux ont une vraie vidéo + les étapes en Malagasy.
-const BLOCKS: Array<{ match: string[]; video: string; steps: string[] }> = [
-  {
-    match: ["depot", "dépôt", "deposit", "recharge"],
-    video: "depot",
-    steps: [
-      "Tsindrio RECHARGE ao amin'ny menu.",
-      "Safidio ny montant tianao averina.",
-      "Safidio MVola (034 65 466 00) dia ampidiro ny laharana sy ny référence.",
-      "Tsindrio VALIDER dia andraso ny fankatoavana.",
-    ],
-  },
-  {
-    match: ["suiv", "mes commandes", "statut"],
-    video: "suivi",
-    steps: [
-      "Midira ao amin'ny Mes commandes.",
-      "Jereo ny statut : En cours 🟡 na Terminé 🟢.",
-    ],
-  },
-  {
-    match: ["commander"],
-    video: "commande",
-    steps: [
-      "Safidio ny service tianao.",
-      "Ampidiro ny rohy (lien) sy ny isa (quantité).",
-      "Tsindrio COMMANDER — ny hafatra ao amin'ny groupe dia 1 Ar / hafatra.",
-    ],
-  },
-  {
-    match: ["créer un compte", "creer un compte", "inscrire"],
-    video: "compte",
-    steps: [
-      "Tsindrio HISORATRA ANARANA (Inscription).",
-      "Fenoy ny anarana, ny mailaka ary ny tenimiafina.",
-      "Tsindrio Hiditra dia lasa Services avy hatrany.",
-    ],
-  },
-];
+type ServerBlock = { match: string[]; video: string; steps: string[] };
 
-function blockFor(title: string): Block | null {
+function blockFor(blocks: ServerBlock[], title: string): Block | null {
   const t = title.toLowerCase();
-  const found = BLOCKS.find((b) => b.match.some((m) => t.includes(m)));
+  const found = blocks.find((b) => b.match.some((m) => t.includes(m)));
   return found ? { video: found.video, steps: found.steps } : null;
 }
 
@@ -80,7 +42,7 @@ function VideoPlayer({ src }: { src: string }) {
   const getUrls = useServerFn(getTutorialVideoUrls);
   const { data: urls } = useQuery({
     queryKey: ["tuto-video", src],
-    staleTime: 50 * 60 * 1000,
+    staleTime: 8 * 60 * 1000,
     queryFn: () => getUrls({ data: { name: src as "depot" | "suivi" | "commande" | "compte" } }),
   });
   if (!urls?.mp4) return <div className="mt-3 aspect-video w-full rounded-xl bg-secondary" />;
@@ -143,9 +105,16 @@ function TutoPage() {
     },
   });
 
+  const getBlocks = useServerFn(getTutorialBlocks);
+  const { data: blocks = [] } = useQuery({
+    queryKey: ["tutorial-blocks", user?.id],
+    enabled: !!user,
+    queryFn: () => getBlocks(),
+  });
+
   const ordered = (tutos ?? []).slice().sort((a, b) => {
-    const av = blockFor(a.title) ? 0 : 1;
-    const bv = blockFor(b.title) ? 0 : 1;
+    const av = blockFor(blocks, a.title) ? 0 : 1;
+    const bv = blockFor(blocks, b.title) ? 0 : 1;
     return av - bv;
   });
 
@@ -156,7 +125,7 @@ function TutoPage() {
           <div className="mt-5 space-y-3">
             {ordered.map((t) => {
               const locked = t.is_premium && !unlocked;
-              const block = blockFor(t.title);
+              const block = blockFor(blocks, t.title);
               return (
                 <div key={t.id} className="bsm-card p-5">
                   <div className="flex items-center justify-between gap-3">
