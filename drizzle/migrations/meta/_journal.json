@@ -323,6 +323,13 @@
       "when": 1796469751406,
       "tag": "0045_security_hardening_balance_recharges",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1796470333523,
+      "tag": "0046_chat_profiles_visible_to_members",
+      "breakpoints": true
     }
   ]
 }

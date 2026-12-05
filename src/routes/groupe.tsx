@@ -109,15 +109,15 @@ function GroupPage() {
 
   useEffect(() => {
     const ids = [...new Set(msgs.map((m) => m.user_id))].filter((id) => !avatars[id]);
-    if (!ids.length) return;
-    void db.rpc("chat_member_profiles", { _ids: ids }).then(({ data }: any) => {
+    if (!ids.length || !user) return;
+    void db.rpc("chat_member_profiles", { _ids: ids }).then(({ data, error }: any) => {
+      if (error) return;
       const n: Record<string, { name: string; avatar_url: string }> = {};
-      ids.forEach((id) => { n[id] = { name: "", avatar_url: "" }; });
       (data ?? []).forEach((p: any) => { n[p.id] = { name: p.name, avatar_url: p.avatar_url }; });
       setAvatars((a) => ({ ...a, ...n }));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [msgs]);
+  }, [msgs, user?.id]);
 
   // Signed URLs for stored images (bucket is private)
   useEffect(() => {
