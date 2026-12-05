@@ -6,7 +6,7 @@ import { PAPI_BASE, PAPI_PROVIDERS, refFor } from "@/lib/papi-core";
 export const createPapiPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((i) => z.object({
-    amount: z.number().int().min(1000).max(2_000_000),
+    amount: z.number().int().min(1000).max(2_000_000).refine((n) => n % 100 === 0, "Montant par multiple de 100 Ar"),
     method: z.enum(["mvola", "orange", "airtel"]),
     origin: z.string().url().refine((u) => /^https:\/\/((www\.)?boostmada\.app|[a-z0-9-]+\.lovable\.app|boost-service-mada\.myannohsq\.workers\.dev)$/i.test(new URL(u).origin), "Origine non autorisée"),
   }).parse(i))
@@ -14,6 +14,11 @@ export const createPapiPayment = createServerFn({ method: "POST" })
     const key = process.env["PAPI_API_KEY"];
     if (!key) throw new Error("Paiement automatique indisponible");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Limit open payment links per account; the credited amount is always re-verified with Papi at settlement.
+    const since = new Date(Date.now() - 60 * 60_000).toISOString();
+    const { count } = await supabaseAdmin.from("recharges").select("id", { count: "exact", head: true })
+      .eq("user_id", context.userId).eq("sender_phone", "PAPI").eq("status", "pending").gte("created_at", since);
+    if ((count ?? 0) >= 3) throw new Error("Trop de paiements en attente, réessayez plus tard");
     const { data: prof } = await supabaseAdmin.from("profiles").select("*").eq("id", context.userId).maybeSingle();
     const id = crypto.randomUUID();
     const reference = refFor(id);
