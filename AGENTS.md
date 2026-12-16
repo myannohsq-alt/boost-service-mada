@@ -25,3 +25,4 @@
 - Catalogue maintenance uses `scripts/audit-catalogue.ts` with an explicit apply flag and typed pricing/refill checks; it updates only catalogue rows, preserves closed/manual services, and never mutates customer balances or orders.
 - Réactions Mix orders are finished only when every `mix_parts` provider order finishes (`src/lib/mix-status.ts`); a canceled part refunds its share once; the status was wrongly taken from the first part only.
 - Admins are never blocked in the group chat (lock, bans, AI moderation); only customers are moderated, per owner request.
+- Keep the temporary maintenance screen at the root before auth providers mount, controlled by MAINTENANCE_ENABLED; it must render without Cloud access and leave public API handlers unchanged.

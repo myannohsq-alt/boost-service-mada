@@ -19,6 +19,10 @@ import { OrderSentOverlay } from "@/components/OrderSentOverlay";
 import { PushOptIn } from "@/components/PushOptIn";
 import { AppSplash } from "@/components/AppSplash";
 import { AnimatedEmojis } from "@/components/AnimatedEmojis";
+import { MaintenancePage } from "@/components/MaintenancePage";
+
+// Disable and publish again when service is restored; no Cloud lookup is needed.
+const MAINTENANCE_ENABLED = true;
 
 function NotFoundComponent() {
   return (
@@ -122,6 +126,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+
+  if (MAINTENANCE_ENABLED) return <MaintenancePage />;
 
   return (
     <QueryClientProvider client={queryClient}>

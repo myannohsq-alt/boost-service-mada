@@ -30,3 +30,4 @@
 - [ ] Boost Malagasy ciblé Madagascar — SMMGen ne propose pas ce ciblage.
 
 - [x] Auditer les services SMMGen et le ciblage YouTube du second fournisseur : 13 références remplacées, Spotify Mondial 320 Ar/100, YouTube Madagascar fermé faute de NO REFILL ; formulaires vérifiés avec session, sans débit ni renvoi de commandes.
+- [x] Vérifier l'écran de maintenance sur ordinateur et téléphone, sans liens WhatsApp/Facebook ni accès Cloud.
